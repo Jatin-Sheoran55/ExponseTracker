@@ -1,0 +1,56 @@
+﻿
+using Application.Dto.Users;
+using AutoMapper;
+using Domain.Commons.Enums.Users;
+using Domain.Entities.Users;
+using MediatR;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Shared;
+
+namespace Application.Features.Users.Queries;
+
+public class GetAllUserQuery : IRequest<PaginatedResult<GetUserDto>>
+{
+    public string? Email { get; set; }
+    public string? Name { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+}
+internal class GetAllUserQueryHandler : IRequestHandler<GetAllUserQuery, PaginatedResult<GetUserDto>>
+{
+    private readonly IMapper _mapper;
+    private readonly UserManager<User> _userManager;
+    public GetAllUserQueryHandler(IMapper mapper, UserManager<User> userManager)
+    {
+        _mapper = mapper;
+        _userManager = userManager;
+    }
+
+    public async Task<PaginatedResult<GetUserDto>> Handle(GetAllUserQuery request, CancellationToken cancellationToken)
+    {
+        var search = request;
+
+        var queryable = _userManager.Users
+                         
+                              .Include(x => x.UserProfile)
+                              .Include(x => x.UserRoles).ThenInclude(x => x.Role)
+                              .Where(u => u.UserType == UserType.WebUser &&
+                              (string.IsNullOrEmpty(search.Name) || u.FirstName.ToLower().Contains(search.Name.ToLower()))
+
+                               && (string.IsNullOrEmpty(search.Email) || u.Email.ToLower().Contains(search.Email.ToLower())))
+                              .AsQueryable();
+
+        var count = await queryable.CountAsync();
+
+        var users = await queryable
+                           .OrderByDescending(x => x.CreatedDate)
+                           .Skip((search.PageNumber - 1) * search.PageSize)
+                           .Take(search.PageSize)
+                           .ToListAsync();
+
+        var mapUser = _mapper.Map<List<GetUserDto>>(users);
+
+        return PaginatedResult<GetUserDto>.Create(mapUser, count, search.PageNumber, search.PageSize, 200);
+    }
+}

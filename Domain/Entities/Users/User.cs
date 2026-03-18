@@ -1,0 +1,37 @@
+﻿
+
+using System.ComponentModel.DataAnnotations.Schema;
+using Domain.Common;
+using Domain.Commons.Enums.Users;
+using Domain.Entities.Organizations;
+using Domain.Entities.Users.UserAddresses;
+using Domain.Entities.Users.UserProfiles;
+using Domain.Entities.Users.UserRoles;
+using Microsoft.AspNetCore.Identity;
+
+namespace Domain.Entities.Users;
+
+public class User : IdentityUser
+{
+    public string FirstName { get; set; }
+    public string? LastName { get; set; }
+    public decimal? Balance { get; set; }
+    
+    //public string? PhoneNumber { get; set; }
+
+    //public string? AppToken { get; set; }
+    //public string? SignalRToken { get; set; }
+    public UserType UserType { get; set; }
+    [ForeignKey("Organization")]
+    public int OrganizationId { get; set; }
+    public Organization Organization { get; set; }
+
+    public DateTime? CreatedDate { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedDate { get; set; }
+    public bool IsActive { get; set; } = true;
+    public bool IsDeleted { get; set; } = false;
+    public string? OtherDetails { get; set; }
+    public List<UserRole> UserRoles { get; set; }
+    public UserProfile UserProfile { get; set; }
+    public UserAddress UserAddress { get; set; }
+}
